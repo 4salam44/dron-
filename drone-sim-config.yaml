@@ -1,0 +1,517 @@
+# 🎛️ ملف التكوين الشامل لمحاكي الدرون
+# Drone Simulator Master Configuration File
+# Version: 1.0.0
+# Last Updated: 2025-11-05
+
+# ================================================
+# إعدادات عامة
+# ================================================
+simulator:
+  name: "Drone Simulator"
+  version: "1.0.0"
+  build_date: "2025-11-05"
+  author: "MiniMax Agent"
+  
+  # مسارات النظام
+  paths:
+    install_dir: "$HOME/drone-simulator"
+    config_dir: "$HOME/.config/drone-simulator"
+    logs_dir: "$HOME/drone-simulator/logs"
+    workspace_dir: "$HOME/ros2_ws"
+    models_dir: "$HOME/.gazebo/models"
+    worlds_dir: "/usr/share/gazebo11/worlds"
+    
+  # إعدادات الأمان
+  security:
+    allow_network_access: false
+    max_processes: 10
+    auto_backup: true
+    backup_interval: "daily"
+
+# ================================================
+# إعدادات ROS 2
+# ================================================
+ros2:
+  # إعدادات الاتصال
+  network:
+    domain_id: 42
+    namespace: "drone"
+    qos_reliability: "RELIABLE"
+    qos_history: "KEEP_LAST"
+    qos_depth: 10
+    
+  # إعدادات الأداء
+  performance:
+    executor_type: "multithreaded"
+    max_workers: 4
+    callback_groups: "mutually_exclusive"
+    
+  # Topics للحركة والتحكم
+  motion_topics:
+    cmd_vel: "/drone/cmd_vel"
+    pose: "/drone/pose"
+    local_position: "/drone/local_position"
+    attitude: "/drone/attitude"
+    battery: "/drone/battery"
+    
+  # Topics للكاميرا والرؤية
+  vision_topics:
+    camera_raw: "/camera/image_raw"
+    camera_info: "/camera/camera_info"
+    detections: "/drone/vision/detections"
+    locked_target: "/drone/vision/locked_target"
+    environment: "/drone/vision/environment"
+    
+  # Topics للحساسات
+  sensor_topics:
+    imu: "/drone/imu"
+    magnetometer: "/drone/magnetometer"
+    gps: "/drone/gps"
+    altimeter: "/drone/altimeter"
+    sonar: "/drone/sonar"
+
+# ================================================
+# إعدادات Gazebo
+# ================================================
+gazebo:
+  # إعدادات العالم الافتراضي
+  world:
+    name: "empty.world"
+    gravity: [0.0, 0.0, -9.8]
+    magnetic_field: [0.0, -6.61e-06, 0.00029]
+    
+  # إعدادات الفيزياء
+  physics:
+    engine: "ode"  # أو "bullet", "simbody", "dart"
+    max_step_size: 0.001
+    real_time_factor: 1.0
+    real_time_update_rate: 100
+    
+  # إعدادات الواجهة
+  gui:
+    fullscreen: false
+    width: 1280
+    height: 720
+    show_toolbar: true
+    show_statusbar: true
+    show_fps: false
+    
+  # إعدادات الإضاءة
+  lighting:
+    ambient_light: [0.4, 0.4, 0.4]
+    directional_light: [0.5, 0.5, 0.5]
+    shadow_enabled: true
+
+# ================================================
+# إعدادات الدرون
+# ================================================
+drone:
+  # الخصائص الفيزيائية
+  physical:
+    mass: 1.5  # kg
+    size: 0.5  # meters (500mm)
+    rotor_radius: 0.125  # meters
+    
+  # خصائص المحركات
+  motors:
+    min_thrust: 0.5  # N
+    max_thrust: 20.0  # N
+    max_tilt: 30.0  # degrees
+    torque_factor: 0.1
+    
+  # خصائص الحساسات
+  sensors:
+    imu:
+      enabled: true
+      noise: true
+      covariance_matrix: "auto"
+      
+    gps:
+      enabled: true
+      accuracy: 3.0  # meters
+      update_rate: 10  # Hz
+      
+    camera:
+      enabled: true
+      resolution: [640, 480]
+      frame_rate: 30  # FPS
+      fov: 60  # degrees
+      
+    sonar:
+      enabled: true
+      range: [0.1, 5.0]  # meters
+      fov: 30  # degrees
+      update_rate: 10  # Hz
+
+# ================================================
+# إعدادات نظام الرؤية
+# ================================================
+vision:
+  # إعدادات كشف الأهداف
+  object_detection:
+    model: "yolov8n.pt"
+    confidence_threshold: 0.5
+    iou_threshold: 0.45
+    image_size: 640
+    
+    # فئات الأهداف المدعومة
+    target_classes:
+      - "person"
+      - "car"
+      - "bicycle"
+      - "motorcycle"
+      - "bottle"
+      - "backpack"
+      - "dog"
+      
+    # إعدادات الأداء
+    performance:
+      target_fps: 30
+      batch_size: 1
+      use_gpu: false
+      fallback_detection: true
+      
+  # إعدادات التتبع
+  tracking:
+    algorithm: "DeepSORT"
+    max_age: 30  # frames
+    min_hits: 3  # frames
+    iou_threshold: 0.3
+    appearance_threshold: 0.6
+    
+  # إعدادات تقدير العمق
+  depth_estimation:
+    method: "monocular"  # أو "stereo", "lidar"
+    camera:
+      focal_length: 500  # pixels
+      sensor_width: 6.4  # mm
+      sensor_height: 4.8  # mm
+      
+    reference_heights:
+      person: 1.7  # meters
+      car: 1.5     # meters
+      bicycle: 1.2 # meters
+      
+  # إعدادات تحليل البيئة
+  environment_analysis:
+    enabled: true
+    
+    # عتبات المخاطر
+    risk_thresholds:
+      critical: 2.0   # meters
+      high: 5.0       # meters  
+      medium: 10.0    # meters
+      low: 20.0       # meters
+      
+    # إعدادات منطقة الأمان
+    safe_zone:
+      radius: 5.0     # meters
+      altitude_buffer: 2.0  # meters
+      collision_buffer: 1.0 # meters
+      
+    # إعدادات التنقل
+    navigation:
+      max_speed: 3.0      # m/s
+      max_acceleration: 1.0 # m/s²
+      waypoint_tolerance: 0.5 # meters
+      target_update_rate: 10 # Hz
+
+# ================================================
+# أوضاع الطيران
+# ================================================
+flight_modes:
+  # الوضع اليدوي
+  manual:
+    name: "Manual Mode"
+    description: "تحكم يدوي كامل"
+    enabled: true
+    max_speed: 5.0
+    max_tilt: 45.0
+    emergency_stop: true
+    
+  # الوضع التلقائي
+  autonomous:
+    name: "Autonomous Mode"  
+    description: "طيران تلقائي مع الأهداف"
+    enabled: true
+    waypoint_navigation: true
+    obstacle_avoidance: true
+    target_tracking: true
+    
+  # وضع التتبع
+  follow:
+    name: "Follow Mode"
+    description: "تتبع هدف متحرك"
+    enabled: true
+    follow_distance: 3.0
+    follow_height: 2.0
+    max_follow_speed: 2.0
+    
+  # وضع الإقلاع والهبوط
+  takeoff_land:
+    name: "Takeoff/Land Mode"
+    description: "إقلاع وهبوط آمن"
+    enabled: true
+    takeoff_height: 2.0
+    landing_precision: 0.2
+    safety_check: true
+    
+  # وضع Lock Mode
+  lock_mode:
+    name: "Lock Mode"
+    description: "قفل على هدف وتتبعه"
+    enabled: true
+    lock_stability: true
+    auto_adjustment: true
+    max_lock_time: 300  # seconds
+    lock_recovery: true
+
+# ================================================
+# إعدادات المستخدم والواجهة
+# ================================================
+user_interface:
+  # إعدادات اللغة والثيم
+  appearance:
+    language: "ar"
+    theme: "dark"  # أو "light"
+    accent_color: "#00bcd4"
+    font_family: "Roboto"
+    font_size: 14
+    
+  # إعدادات الصوت
+  audio:
+    enabled: true
+    volume: 0.7
+    sound_effects: true
+    voice_announcements: false
+    alert_sounds: true
+    
+  # إعدادات الإشعارات
+  notifications:
+    enabled: true
+    battery_alerts: true
+    obstacle_alerts: true
+    target_alerts: true
+    mode_alerts: true
+    
+  # إعدادات إمكانية الوصول
+  accessibility:
+    high_contrast: false
+    screen_reader: false
+    keyboard_shortcuts: true
+    voice_control: false
+
+# ================================================
+# إعدادات السجلات والمراقبة
+# ================================================
+logging:
+  # إعدادات السجلات العامة
+  general:
+    log_level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+    log_file: "$HOME/drone-simulator/logs/drone-sim.log"
+    max_log_size: "100MB"
+    max_log_files: 10
+    auto_rotate: true
+    
+  # سجلات مخصصة
+  categories:
+    system:
+      enabled: true
+      file: "$HOME/drone-simulator/logs/system.log"
+      
+    vision:
+      enabled: true
+      file: "$HOME/drone-simulator/logs/vision.log"
+      
+    motion:
+      enabled: true
+      file: "$HOME/drone-simulator/logs/motion.log"
+      
+    sensors:
+      enabled: true
+      file: "$HOME/drone-simulator/logs/sensors.log"
+      
+    errors:
+      enabled: true
+      file: "$HOME/drone-simulator/logs/errors.log"
+
+# ================================================
+# إعدادات الأداء والتحسين
+# ================================================
+performance:
+  # إعدادات CPU و GPU
+  hardware:
+    max_cpu_usage: 80.0  # %
+    max_memory_usage: 2.0  # GB
+    gpu_acceleration: false  # اعتماداً على المتوفر
+    cpu_affinity: "all"  # أو أرقام محدد
+    
+  # إعدادات معالجة الصور
+  image_processing:
+    resolution: [640, 480]
+    compression: "JPEG"
+    quality: 90
+    buffer_size: 5
+    frame_skip: 1
+    
+  # إعدادات الشبكة
+  network:
+    timeout: 30  # seconds
+    retry_count: 3
+    buffer_size: 1024
+    compression: true
+    
+  # معدلات التحديث
+  update_rates:
+    vision_system: 30    # Hz
+    control_system: 100  # Hz
+    ui_updates: 15       # Hz
+    status_reports: 1    # Hz
+
+# ================================================
+# إعدادات الأمان والحماية
+# ================================================
+safety:
+  # حدود الحركة الآمنة
+  flight_limits:
+    max_altitude: 50.0      # meters
+    max_distance: 100.0     # meters من نقطة الإقلاع
+    max_speed: 10.0         # m/s
+    max_tilt: 45.0          # degrees
+    battery_threshold: 20.0 # %
+    
+  # إعدادات الطوارئ
+  emergency:
+    auto_landing: true
+    return_to_home: true
+    emergency_stop: true
+    force_landing_delay: 30 # seconds
+    
+  # إعدادات الحماية
+  protection:
+    geofencing: false
+    no_fly_zones: false
+    collision_avoidance: true
+    wind_compensation: true
+    
+  # إعدادات النسخ الاحتياطية
+  backup:
+    enabled: true
+    interval: "daily"
+    retention: "30days"
+    locations: 
+      - "$HOME/drone-simulator/backups"
+      - "/tmp/drone-sim-backup"
+      
+# ================================================
+# إعدادات التحديث والصيانة
+# ================================================
+maintenance:
+  # إعدادات التحديث التلقائي
+  auto_update:
+    enabled: false
+    check_interval: "weekly"
+    backup_before_update: true
+    
+  # إعدادات التشخيص
+  diagnostics:
+    health_check_interval: 60  # seconds
+    performance_monitoring: true
+    resource_monitoring: true
+    
+  # إعدادات التنظيف
+  cleanup:
+    auto_cleanup: true
+    cleanup_interval: "weekly"
+    log_retention_days: 30
+    temp_file_cleanup: true
+    
+  # إعدادات الاستعادة
+  recovery:
+    auto_recovery: false
+    failure_threshold: 3
+    recovery_attempts: 3
+    max_recovery_time: 300  # seconds
+
+# ================================================
+# إعدادات التطوير والاختبار
+# ================================================
+development:
+  # إعدادات الاختبار
+  testing:
+    unit_tests: true
+    integration_tests: true
+    simulation_tests: true
+    performance_tests: false
+    
+  # إعدادات التصحيح
+  debugging:
+    debug_mode: false
+    verbose_logging: false
+    performance_profiling: false
+    memory_debugging: false
+    
+  # إعدادات المحاكاة
+  simulation:
+    real_time_factor: 1.0
+    time_scale: 1.0
+    physics_accuracy: "high"
+    sensor_noise: true
+    
+  # إعدادات التوثيق
+  documentation:
+    auto_generate: false
+    output_format: "markdown"
+    include_code_examples: true
+    include_diagrams: true
+
+# ================================================
+# معلومات النظام والبيئة
+# ================================================
+environment:
+  # معلومات النظام
+  system:
+    platform: "Linux"
+    architecture: "x86_64"
+    python_version: "3.8+"
+    ros2_version: "Humble"
+    
+  # متغيرات البيئة
+  variables:
+    ROS_DOMAIN_ID: "42"
+    RMW_IMPLEMENTATION: "rmw_fastrtps_cpp"
+    GAZEBO_RESOURCE_PATH: "$HOME/.gazebo/models"
+    
+  # معلومات المكتبات
+  libraries:
+    opencv_version: "4.5+"
+    numpy_version: "1.20+"
+    ultralytics_version: "8.0+"
+    gazebo_version: "11+"
+
+# ================================================
+# معلومات النهاية
+# ================================================
+metadata:
+  config_version: "1.0.0"
+  last_updated: "2025-11-05"
+  created_by: "MiniMax Agent"
+  supported_platforms:
+    - "Ubuntu 20.04"
+    - "Ubuntu 22.04"
+    
+  requirements:
+    minimum:
+      - "Python 3.8"
+      - "ROS 2 Humble"
+      - "Gazebo 11"
+      - "4GB RAM"
+      - "5GB Storage"
+      
+    recommended:
+      - "Python 3.10"
+      - "ROS 2 Humble"
+      - "Gazebo 11"
+      - "8GB RAM"
+      - "10GB Storage"
+      - "GPU with CUDA"
